@@ -1,0 +1,2 @@
+class LimitReachedError < StandardError
+end

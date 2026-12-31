@@ -1,0 +1,6 @@
+```console
+$ specmap run --json --format pretty
+? 2
+{"error":"error: the argument '--json' cannot be used with '--format <FORMAT>'/n/nUsage: specmap run --json/n/nFor more information, try '--help'."}
+
+```

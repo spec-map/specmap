@@ -1,0 +1,5 @@
+```console
+$ specmap version --dry-run
+specmap/[..] [..]
+
+```

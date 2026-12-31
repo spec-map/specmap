@@ -1,0 +1,12 @@
+# role => allowed actions (see Permissioned and the policies)
+owner:
+  - view_shelf
+  - edit_shelf
+  - manage_patrons
+  - export_data
+editor:
+  - view_shelf
+  - edit_shelf
+  - export_data
+viewer:
+  - view_shelf

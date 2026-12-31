@@ -1,0 +1,11 @@
+# Read by Pricing::PlanLookup.
+plans:
+  free:
+    seats: 2
+    monthly_cents: 0
+  team:
+    seats: 10
+    monthly_cents: 9900
+  enterprise:
+    seats: 1000
+    monthly_cents: 99900

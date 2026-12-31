@@ -1,0 +1,11 @@
+```console
+$ specmap version --json
+{
+  "version": "[..]",
+  "mapVersion": 8,
+  "minimumRuby": "4.0.10",
+  "platform": "[..]",
+  "arch": "[..]"
+}
+
+```

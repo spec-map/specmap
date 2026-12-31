@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+usage() {
+  cat <<'USAGE'
+Usage: bin/release <version> [--dry-run | --notes]
+
+Publishes the package at <version> from main, then tags that commit and pushes the tag.
+Refuses unless the tree is clean, HEAD is origin/main, package.json has <version>,
+the version has no tag, and the code was signed off.
+--dry-run runs every check and the build, and publishes nothing.
+--notes prints the release notes for <version> from git log and publishes nothing.
+It reads from the previous tag to the <version> tag, or to HEAD when the tag does not exist yet.
+USAGE
+}
+
+die() {
+  echo "bin/release: $*" >&2
+  exit 1
+}
+
+step() {
+  printf '\n\033[1m==> %s\033[0m\n' "$1"
+}
+
+need() {
+  command -v "$1" >/dev/null 2>&1 || die "$1 not found: $2"
+}
+
+signoff_state() {
+  gh api "repos/{owner}/{repo}/commits/$1/status" \
+    --jq '[.statuses[] | select(.context == "signoff")] | first | .state // "none"'
+}
+
+format_version() {
+  git show "$1:$2" 2>/dev/null | sed -n "s/^export const $3[^=]*= *\\([0-9][0-9]*\\).*/\\1/p" | head -n 1
+}
+
+format_change_line() {
+  local from="$1" to="$2" label="$3" file="$4" name="$5" hint="$6" old new
+  old="$(format_version "$from" "$file" "$name")"
+  new="$(format_version "$to" "$file" "$name")"
+  if [ -n "$old" ] && [ -n "$new" ] && [ "$old" != "$new" ]; then
+    echo "- $label $old to $new: $hint"
+  fi
+}
+
+notes_section() {
+  local title="$1" pattern="$2" lines
+  lines="$(printf '%s\n' "$remaining" | grep -E "$pattern" || true)"
+  [ -n "$lines" ] || return 0
+  printf '\n## %s\n\n' "$title"
+  printf '%s\n' "$lines" | sed 's/^/- /'
+  remaining="$(printf '%s\n' "$remaining" | grep -vE "$pattern" || true)"
+}
+
+print_notes() {
+  local end="$1" previous range changes
+  previous="$(git describe --tags --abbrev=0 "$end^" 2>/dev/null || true)"
+  if [ "$end" = HEAD ]; then
+    previous="$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)"
+  fi
+  range="$end"
+  [ -z "$previous" ] || range="$previous..$end"
+  remaining="$(git log --format=%s "$range" | grep -v '^chore(release):' || true)"
+  changes=""
+  if [ -n "$previous" ]; then
+    changes="$(
+      format_change_line "$previous" "$end" "Map format" src/lib/map-version.ts MAP_VERSION "the first run after upgrading is a full run"
+      format_change_line "$previous" "$end" "Config format" src/lib/config.ts CONFIG_VERSION "check FORMAT_CHANGES in src/lib/config.ts"
+    )"
+  fi
+  if [ -n "$changes" ]; then
+    printf '## Format changes\n\n%s\n' "$changes"
+  fi
+  notes_section "Breaking changes" '^[a-z]+(\([^)]*\))?!:'
+  notes_section "Features" '^feat(\([^)]*\))?:'
+  notes_section "Fixes" '^fix(\([^)]*\))?:'
+  notes_section "Other changes" '.'
+}
+
+check_signed_off() {
+  local head pr pr_head
+  head="$(git rev-parse HEAD)"
+  if [ "$(signoff_state "$head")" = success ]; then
+    echo "HEAD $head is signed off"
+    return 0
+  fi
+  pr="$(gh api "repos/{owner}/{repo}/commits/$head/pulls" --jq 'first | .number // empty')"
+  [ -n "$pr" ] || die "HEAD is not signed off and no pull request produced it: run bin/ci --signoff on it"
+  pr_head="$(gh api "repos/{owner}/{repo}/pulls/$pr" --jq .head.sha)"
+  git fetch --quiet origin "pull/$pr/head"
+  [ "$(git rev-parse "$pr_head^{tree}")" = "$(git rev-parse 'HEAD^{tree}')" ] ||
+    die "HEAD differs from the head of pull request #$pr, so its sign-off does not cover it: run bin/ci --signoff on HEAD"
+  [ "$(signoff_state "$pr_head")" = success ] ||
+    die "pull request #$pr head $pr_head is not signed off"
+  echo "HEAD has the same code as pull request #$pr head $pr_head, which is signed off"
+}
+
+dry_run=0
+notes=0
+version=""
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    --notes) notes=1 ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*)
+      usage >&2
+      die "unknown option: $arg"
+      ;;
+    *)
+      [ -z "$version" ] || die "only one version is accepted"
+      version="$arg"
+      ;;
+  esac
+done
+
+if [ -z "$version" ]; then
+  usage >&2
+  exit 2
+fi
+printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' ||
+  die "version must look like 1.2.3, without a leading v"
+tag="v$version"
+
+[ "$dry_run$notes" != 11 ] || die "--dry-run and --notes cannot be combined"
+
+if [ "$notes" = 1 ]; then
+  end=HEAD
+  if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null; then
+    end="$tag"
+  fi
+  print_notes "$end" | sed '1{/^$/d;}'
+  exit 0
+fi
+
+step "Tools"
+need git "https://git-scm.com"
+need gh "https://cli.github.com"
+need npm "https://nodejs.org"
+if [ "$dry_run" = 0 ]; then
+  [ -n "${NODE_AUTH_TOKEN:-}" ] || die "NODE_AUTH_TOKEN is empty: it needs a token with write:packages"
+fi
+
+step "Repository state"
+[ "$(git branch --show-current)" = main ] || die "not on main"
+git fetch --quiet origin main --tags
+[ -z "$(git status --porcelain)" ] || die "working tree is not clean"
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "HEAD is not origin/main: git pull"
+[ "$(node -p "require('./package.json').version")" = "$version" ] ||
+  die "package.json is not at $version"
+if git rev-parse --quiet --verify "refs/tags/$tag" >/dev/null || [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+  die "$tag already exists"
+fi
+echo "main at $(git rev-parse --short HEAD), $tag is free"
+
+step "Sign-off"
+check_signed_off
+
+step "Build"
+npm ci
+npm run build
+
+step "Package contents"
+npm pack --dry-run
+
+step "Publish (dry run)"
+npm publish --dry-run
+[ -z "$(git status --porcelain)" ] ||
+  die "npm changed the working tree while preparing to publish: run npm pkg fix, commit the result and sign it off"
+
+if [ "$dry_run" = 1 ]; then
+  printf '\n\033[1;32mDry run passed\033[0m: nothing was published or tagged\n'
+  exit 0
+fi
+
+step "Publish"
+npm publish
+
+step "Tag"
+git tag -a "$tag" -m "$tag"
+git push origin "$tag"
+
+printf '\n\033[1;32mReleased %s\033[0m\n' "$tag"
+echo "Write the release notes: bin/release $version --notes > <file>, edit it, then gh release create $tag --notes-file <file>"

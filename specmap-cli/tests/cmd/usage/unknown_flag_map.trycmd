@@ -1,0 +1,10 @@
+```console
+$ specmap map --bogus
+? 2
+error: unexpected argument '--bogus' found
+
+Usage: specmap map [OPTIONS]
+
+For more information, try '--help'.
+
+```

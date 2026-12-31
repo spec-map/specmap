@@ -1,0 +1,25 @@
+source "https://rubygems.org"
+
+require_relative "lib/gemfile_settings"
+
+ruby GemfileSettings.minimum_ruby
+
+gem "rails", "~> 8.1.4", ">= 8.1.4.1"
+gem "pg", "~> 1.6"
+gem "puma", ">= 5.0"
+gem "bootsnap", "1.10.3", require: false
+gem "pundit", "~> 2.2"
+gem "sidekiq", "~> 7.3"
+gem "csv"
+gem "json", "2.18.0"
+
+group :development, :test do
+  gem "rspec-rails", "~> 8.0"
+  gem "factory_bot_rails", "~> 6.5"
+  gem "parallel_tests", "~> 4.7"
+  gem "webmock", "~> 3.18"
+end
+
+group :test do
+  gem "specmap", git: "https://github.com/spec-map/specmap-ruby", ref: "c91efa056f77861d8002619e81032125af3bf54c"
+end

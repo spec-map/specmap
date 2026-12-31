@@ -1,0 +1,35 @@
+version: 1
+
+test_runner: rspec
+test_globs: ["spec/**/*_spec.rb"]
+test_command: ["bundle", "exec", "rspec"]
+
+# Glob-discovery specs: a *new* file changes their result, but no previously
+# opened file changed, so the map cannot see it.
+mandatory_test_globs:
+  - spec/policies/every_policy_has_a_spec_spec.rb
+  - spec/config/yaml_files_spec.rb
+
+full_run_globs:
+  - Gemfile
+  - Gemfile.lock
+  - .ruby-version
+  - .rspec
+  - .rspec_parallel
+  - db/schema.rb
+  - db/migrate/**
+  - config/database.yml
+  - docker/**
+
+constant_registries: ["config/release_flags.rb"]
+route_files: ["config/routes.rb", "config/routes/*.rb"]
+
+# Boot files where a change selects only the specs that depend on them.
+# One that no spec depends on still runs every spec.
+dependents_only_globs: ["spec/factories/**"]
+
+ignore_globs: ["**/*.md", "docs/**", "docker-compose.yml", ".specmap/specmap.yml", "log/**", "tmp/**", "coverage/**", "node_modules/**", "vendor/**"]
+
+env:
+  RAILS_ENV: test
+  CI: ""

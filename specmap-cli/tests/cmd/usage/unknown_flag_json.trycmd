@@ -1,0 +1,6 @@
+```console
+$ specmap plan --json --bogus
+? 2
+{"error":"error: unexpected argument '--bogus' found/n/nUsage: specmap plan --json/n/nFor more information, try '--help'."}
+
+```

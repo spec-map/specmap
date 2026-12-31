@@ -1,0 +1,18 @@
+# Rails example app
+examples/rails_app/log/*
+examples/rails_app/tmp/*
+examples/rails_app/vendor/bundle
+examples/rails_app/coverage
+!examples/rails_app/log/.keep
+!examples/rails_app/tmp/.keep
+.DS_Store
+**/.specmap/*
+!**/.specmap/specmap.yml
+examples/rails_app/config/master.key
+examples/rails_app/config/credentials.yml.enc
+tmp/videos
+.claude
+/coverage
+/target
+node_modules
+dist

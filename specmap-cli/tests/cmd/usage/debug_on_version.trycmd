@@ -1,0 +1,10 @@
+```console
+$ specmap version --debug
+? 2
+error: unexpected argument '--debug' found
+
+Usage: specmap version [OPTIONS]
+
+For more information, try '--help'.
+
+```

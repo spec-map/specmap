@@ -1,0 +1,10 @@
+```console
+$ specmap plan --debug
+? 2
+error: unexpected argument '--debug' found
+
+Usage: specmap plan [OPTIONS]
+
+For more information, try '--help'.
+
+```

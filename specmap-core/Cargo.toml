@@ -1,0 +1,21 @@
+[package]
+name = "specmap-core"
+version.workspace = true
+authors.workspace = true
+description.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+chrono.workspace = true
+globset.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specmap-config.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+indoc.workspace = true
+insta.workspace = true

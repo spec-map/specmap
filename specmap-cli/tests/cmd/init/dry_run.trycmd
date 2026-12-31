@@ -1,0 +1,5 @@
+```console
+$ specmap init --dry-run
+would write [CWD]/.specmap/specmap.yml
+
+```

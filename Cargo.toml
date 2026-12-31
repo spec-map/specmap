@@ -1,0 +1,41 @@
+[workspace.package]
+version = "0.1.0"
+authors = ["specmap contributors"]
+description = "Run only the RSpec specs a change can affect"
+repository = "https://github.com/spec-map/specmap"
+edition = "2024"
+publish = false
+
+[workspace]
+resolver = "3"
+members = ["specmap-*"]
+
+[workspace.dependencies]
+anyhow = { version = "1", features = ["backtrace"] }
+assert_cmd = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4", features = ["derive", "wrap_help", "env"] }
+console = "0.16"
+globset = "0.4"
+indoc = "2"
+insta = { version = "1", features = ["json", "redactions"] }
+rayon = "1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+sha2 = "0.10"
+tempfile = "3"
+thiserror = "2"
+trycmd = "0.15"
+
+specmap-cli = { path = "specmap-cli" }
+specmap-config = { path = "specmap-config" }
+specmap-core = { path = "specmap-core" }
+specmap-engine = { path = "specmap-engine" }
+specmap-test-utilities = { path = "specmap-test-utilities" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

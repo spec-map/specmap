@@ -1,0 +1,8 @@
+en:
+  welcome_mailer:
+    welcome:
+      subject: "You've been invited to %{library}"
+      greeting: "Hi %{name},"
+  errors:
+    shelves:
+      too_many_rows: "shelf has reached its row limit"

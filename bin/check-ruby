@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+minimum="$(sed -n 's/^pub const MINIMUM_RUBY: &str = "\(.*\)";$/\1/p' specmap-core/src/ruby_version.rs)"
+if [ -z "$minimum" ]; then
+  echo "bin/ci: could not read MINIMUM_RUBY from specmap-core/src/ruby_version.rs" >&2
+  exit 1
+fi
+
+outside="$(mktemp -d)"
+trap 'rm -rf "$outside"' EXIT
+
+found="$(cd "$outside" && ruby -e 'print RUBY_VERSION' 2>/dev/null)" || found=""
+if [ -z "$found" ]; then
+  echo "bin/ci: could not run ruby outside the repository, where the e2e suite runs the example app" >&2
+  exit 1
+fi
+
+lowest="$(printf '%s\n%s\n' "$minimum" "$found" | sort -V | head -n 1)"
+if [ "$lowest" != "$minimum" ]; then
+  echo "bin/ci: Ruby $found found outside the repository, where the e2e suite runs the example app." >&2
+  echo "bin/ci: specmap needs Ruby $minimum or later there; a version file in the repo does not reach it." >&2
+  echo "bin/ci: run 'ASDF_RUBY_VERSION=$minimum bin/ci', or make $minimum your default Ruby ('asdf set -u ruby $minimum')." >&2
+  exit 1
+fi

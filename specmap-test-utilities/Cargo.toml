@@ -1,0 +1,16 @@
+[package]
+name = "specmap-test-utilities"
+version.workspace = true
+authors.workspace = true
+description.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+globset.workspace = true
+regex.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true

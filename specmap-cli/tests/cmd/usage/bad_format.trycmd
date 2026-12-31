@@ -1,0 +1,9 @@
+```console
+$ specmap plan --format xml
+? 2
+error: invalid value 'xml' for '--format <FORMAT>'
+  [possible values: pretty, json]
+
+For more information, try '--help'.
+
+```

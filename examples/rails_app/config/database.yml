@@ -1,0 +1,17 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("DB_PORT", 5433) %>
+  username: <%= ENV.fetch("DB_USER", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "password") %>
+  max_connections: 5
+
+development:
+  <<: *default
+  database: example_development
+
+# TEST_ENV_NUMBER is set by parallel_tests ("", "2", "3", ...)
+test:
+  <<: *default
+  database: example_test<%= ENV["TEST_ENV_NUMBER"] %>
