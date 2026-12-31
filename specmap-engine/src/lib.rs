@@ -12,6 +12,7 @@ pub mod root;
 pub mod route_files;
 pub mod rspec;
 pub mod ruby;
+pub mod server;
 pub mod tracer_gem;
 pub mod version;
 

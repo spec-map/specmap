@@ -4,7 +4,7 @@ use specmap_test_utilities::{Sandbox, SandboxOptions, specmap};
 use std::collections::BTreeSet;
 use std::fs;
 use support_e1::{
-    CUSTOM_CONFIG, Format, SHELF_ITEM, RootMode, SECRET_DEBUG, STATE, StateSnapshot, debug_lines,
+    CUSTOM_CONFIG, Format, RootMode, SECRET_DEBUG, SHELF_ITEM, STATE, StateSnapshot, debug_lines,
     expect_same_result, map_files, no_env, sorted_entries, temp_dir, topics, trace_count,
     with_secret_env, write_config,
 };

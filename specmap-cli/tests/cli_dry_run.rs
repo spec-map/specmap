@@ -5,7 +5,7 @@ use specmap_config::DEFAULT_CONFIG_YAML;
 use specmap_test_utilities::{Sandbox, SandboxOptions, rspec_marker, specmap, tree_snapshot};
 use std::fs;
 use support_e1::{
-    CUSTOM_CONFIG, Format, SHELF_ITEM, LEFTOVERS, MAP_DIR, RootMode, TRACES_DIR, add_leftovers,
+    CUSTOM_CONFIG, Format, LEFTOVERS, MAP_DIR, RootMode, SHELF_ITEM, TRACES_DIR, add_leftovers,
     expect_done_as_planned, json_document, lines_of, no_env, save_lines, shown_command,
     state_entries, string_list, temp_dir, without_mandatory_globs, write_config,
 };

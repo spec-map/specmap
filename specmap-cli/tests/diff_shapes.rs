@@ -28,7 +28,10 @@ fn deleting_a_model_selects_its_dependents() {
     );
     let chosen = selected(&selection);
     assert_eq!(selection["full"], false);
-    assert_eq!(selection["changedFiles"], json!(["app/models/shelf_item.rb"]));
+    assert_eq!(
+        selection["changedFiles"],
+        json!(["app/models/shelf_item.rb"])
+    );
     assert_eq!(missing(&chosen, &SHELF_ITEM_DEPENDENTS), none());
     assert_eq!(unexpected(&chosen, &VALIDATOR_DEPENDENTS), none());
     assert_eq!(unexpected(&chosen, &UNRELATED), none());
@@ -78,7 +81,10 @@ fn renaming_a_model_selects_the_dependents_of_the_old_path() {
     let sandbox = locked(&SANDBOX);
     let source = sandbox.read("app/models/shelf_item.rb");
     let selection = sandbox.with(
-        &["app/models/shelf_item.rb", "app/models/shelf_item_renamed.rb"],
+        &[
+            "app/models/shelf_item.rb",
+            "app/models/shelf_item_renamed.rb",
+        ],
         || {
             sandbox.remove("app/models/shelf_item.rb");
             sandbox.write("app/models/shelf_item_renamed.rb", &source);
@@ -89,7 +95,10 @@ fn renaming_a_model_selects_the_dependents_of_the_old_path() {
     assert_eq!(selection["full"], false);
     assert_eq!(
         selection["changedFiles"],
-        json!(["app/models/shelf_item.rb", "app/models/shelf_item_renamed.rb"])
+        json!([
+            "app/models/shelf_item.rb",
+            "app/models/shelf_item_renamed.rb"
+        ])
     );
     assert_eq!(missing(&chosen, &SHELF_ITEM_DEPENDENTS), none());
     assert_eq!(unexpected(&chosen, &UNRELATED), none());

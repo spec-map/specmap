@@ -10,8 +10,6 @@ use support_e1::{
     strings, temp_dir, write_config,
 };
 
-const FORMAT_FLAGS: [&str; 4] = ["--dry-run", "--format", "--json", "--root"];
-
 fn run_in_temp(args: &[&str]) -> specmap_test_utilities::CliResult {
     specmap(args, &std::env::temp_dir(), &no_env())
 }
@@ -69,13 +67,31 @@ fn init_documents_exactly_its_flags() {
 fn map_documents_exactly_its_flags() {
     documents_exactly(
         "map",
-        &["--debug", "--dry-run", "--format", "--json", "--root"],
+        &[
+            "--debug",
+            "--dry-run",
+            "--format",
+            "--json",
+            "--root",
+            "--server",
+            "--server-branch",
+        ],
     );
 }
 
 #[test]
 fn plan_documents_exactly_its_flags() {
-    documents_exactly("plan", &FORMAT_FLAGS);
+    documents_exactly(
+        "plan",
+        &[
+            "--dry-run",
+            "--format",
+            "--json",
+            "--root",
+            "--server",
+            "--server-branch",
+        ],
+    );
 }
 
 #[test]

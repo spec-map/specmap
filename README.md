@@ -51,6 +51,7 @@ specmap works on Ruby projects that use RSpec only, and support for other langua
 - **Dry run.** Every command takes `--dry-run`, which reports what it would write, delete or run, and changes nothing. `map` and `run` never start RSpec in a dry run.
 - **Debug.** `init`, `map` and `run` take `--debug`, which also logs to stderr how they reached their result: why there was no map, which full-run check fired, the exact RSpec command.
 - **Logs.** `init`, `map`, `run` and `plan` keep a daily log in `.specmap/logs/specmap-YYYY-MM-DD.log`, with `ERROR`, `WARN` and `INFO` lines, and `DEBUG` with `--debug`.
+- **Server.** `map` and `plan` take `--server URL` (or `SPECMAP_SERVER_URL`) and the key in `SPECMAP_API_KEY` to keep the map on a specmap server. See [Using a specmap server](docs/guides/server.md).
 - **Parallel specs.** To use `parallel_rspec`, set `test_command: ["bundle", "exec", "parallel_rspec", "-n", "4"]` in `.specmap/specmap.yml`. See [Architecture](docs/references/architecture.md).
 
 ## Development

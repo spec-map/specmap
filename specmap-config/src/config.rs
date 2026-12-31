@@ -268,6 +268,25 @@ pub fn load_config(root: &Path) -> Result<Config> {
     parse_config(&source).map_err(|error| anyhow::anyhow!("{CONFIG_FILE}: {error}"))
 }
 
+pub fn config_text_without_env(root: &Path) -> Result<Option<String>> {
+    let path = root.join(CONFIG_FILE);
+    if !path.exists() {
+        return Ok(None);
+    }
+    let source = std::fs::read_to_string(&path)
+        .map_err(|error| anyhow::anyhow!("{CONFIG_FILE}: {error}"))?;
+    Ok(Some(without_env(&source)?))
+}
+
+fn without_env(source: &str) -> Result<String> {
+    let mut document: Value =
+        serde_yaml_ng::from_str(source).map_err(|error| anyhow::anyhow!("{error}"))?;
+    if let Value::Mapping(mapping) = &mut document {
+        mapping.remove("env");
+    }
+    serde_yaml_ng::to_string(&document).map_err(|error| anyhow::anyhow!("{error}"))
+}
+
 pub const DEFAULT_CONFIG_YAML: &str = "# specmap configuration
 
 # The format of this file, not the version of specmap.
@@ -627,5 +646,31 @@ mod tests {
             error_of("version: 1\nmax_map_age_hours: daily\n"),
             "\"max_map_age_hours\" must be a whole number above 0"
         );
+    }
+    #[test]
+    fn the_config_text_for_a_server_drops_the_env_section() {
+        let text = without_env(indoc! {"
+            version: 1
+            test_command: [\"bundle\", \"exec\", \"rspec\"]
+            env:
+              SECRET: hunter2
+        "})
+        .unwrap();
+        assert_eq!(
+            text,
+            "version: 1\ntest_command:\n- bundle\n- exec\n- rspec\n"
+        );
+    }
+
+    #[test]
+    fn a_config_without_env_keeps_every_other_key() {
+        let text = without_env("version: 1\nignore_globs: [a]\n").unwrap();
+        assert_eq!(text, "version: 1\nignore_globs:\n- a\n");
+    }
+
+    #[test]
+    fn a_project_without_a_config_file_sends_no_config_text() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(config_text_without_env(dir.path()).unwrap(), None);
     }
 }

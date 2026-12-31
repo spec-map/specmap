@@ -143,7 +143,9 @@ mod tests {
 
     #[test]
     fn treats_controllers_as_request_handling() {
-        assert!(handles_requests("app/controllers/api/shelves_controller.rb"));
+        assert!(handles_requests(
+            "app/controllers/api/shelves_controller.rb"
+        ));
     }
 
     #[test]
