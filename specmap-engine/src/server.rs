@@ -26,6 +26,8 @@ pub const URL_VARIABLE: &str = "SPECMAP_SERVER_URL";
 pub const KEY_VARIABLE: &str = "SPECMAP_API_KEY";
 pub const BRANCH_VARIABLE: &str = "SPECMAP_SERVER_BRANCH";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+const ATTEMPTS: u32 = 4;
+const FIRST_BACKOFF: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ServerSettings {
@@ -86,12 +88,54 @@ pub struct ServerPlan {
     pub answered_by_server: bool,
 }
 
+fn retryable_status(status: u16) -> bool {
+    matches!(status, 502..=504 | 520..=530)
+}
+
+enum Attempt {
+    Done(Value),
+    Retry(anyhow::Error),
+    Fail(anyhow::Error),
+}
+
 fn request(
     settings: &ServerSettings,
     method: &str,
     path: &str,
     body: Option<&Value>,
 ) -> Result<Value> {
+    request_with_backoff(settings, method, path, body, FIRST_BACKOFF)
+}
+
+fn request_with_backoff(
+    settings: &ServerSettings,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+    first_backoff: Duration,
+) -> Result<Value> {
+    let mut backoff = first_backoff;
+    let mut last = anyhow!("no attempt was made");
+    for attempt in 1..=ATTEMPTS {
+        match attempt_once(settings, method, path, body) {
+            Attempt::Done(value) => return Ok(value),
+            Attempt::Fail(error) => return Err(error),
+            Attempt::Retry(error) => last = error,
+        }
+        if attempt < ATTEMPTS {
+            std::thread::sleep(backoff);
+            backoff *= 2;
+        }
+    }
+    Err(last)
+}
+
+fn send(
+    settings: &ServerSettings,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error> {
     let url = format!("{}{path}", settings.url);
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(REQUEST_TIMEOUT))
@@ -99,33 +143,60 @@ fn request(
         .build()
         .into();
     let authorization = format!("Bearer {}", settings.api_key);
-    let sent = match (method, body) {
+    match (method, body) {
         ("POST", Some(body)) => agent
             .post(&url)
             .header(API_VERSION_HEADER, API_VERSION)
             .header("Authorization", &authorization)
             .header("Content-Type", "application/json")
-            .send(serde_json::to_vec(body)?),
+            .send(serde_json::to_vec(body).unwrap_or_default()),
         _ => agent
             .get(&url)
             .header(API_VERSION_HEADER, API_VERSION)
             .header("Authorization", &authorization)
             .call(),
-    };
-    let response =
-        sent.with_context(|| format!("{method} {path} could not reach {}", settings.url))?;
-    let status = response.status().as_u16();
-    let text = response
-        .into_body()
-        .read_to_string()
-        .with_context(|| format!("{method} {path} returned an unreadable body"))?;
-    if !(200..300).contains(&status) {
-        bail!(
-            "{method} {path} answered {status}: {}",
-            error_message(&text)
-        );
     }
-    serde_json::from_str(&text).with_context(|| format!("{method} {path} returned invalid JSON"))
+}
+
+fn attempt_once(
+    settings: &ServerSettings,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> Attempt {
+    let response = match send(settings, method, path, body) {
+        Ok(response) => response,
+        Err(error) => {
+            return Attempt::Retry(anyhow!(
+                "{method} {path} could not reach {}: {error}",
+                settings.url
+            ));
+        }
+    };
+    let status = response.status().as_u16();
+    let text = match response.into_body().read_to_string() {
+        Ok(text) => text,
+        Err(error) => {
+            return Attempt::Retry(anyhow!(
+                "{method} {path} returned an unreadable body: {error}"
+            ));
+        }
+    };
+    if (200..300).contains(&status) {
+        return match serde_json::from_str(&text) {
+            Ok(value) => Attempt::Done(value),
+            Err(error) => Attempt::Fail(anyhow!("{method} {path} returned invalid JSON: {error}")),
+        };
+    }
+    let error = anyhow!(
+        "{method} {path} answered {status}: {}",
+        error_message(&text)
+    );
+    if retryable_status(status) {
+        Attempt::Retry(error)
+    } else {
+        Attempt::Fail(error)
+    }
 }
 
 fn error_message(text: &str) -> String {
@@ -332,6 +403,70 @@ mod tests {
             stream.write_all(response.as_bytes()).unwrap();
         });
         format!("http://{address}")
+    }
+
+    fn serve_sequence(replies: Vec<(u16, &'static str)>) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        thread::spawn(move || {
+            for (status, body) in replies {
+                let Ok((mut stream, _)) = listener.accept() else {
+                    return;
+                };
+                let mut buffer = [0u8; 8192];
+                let _ = stream.read(&mut buffer);
+                let response = format!(
+                    "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+        format!("http://{address}")
+    }
+
+    fn quickly(settings: &ServerSettings, path: &str) -> Result<Value> {
+        request_with_backoff(settings, "GET", path, None, Duration::from_millis(1))
+    }
+
+    #[test]
+    fn a_gateway_error_is_retried_until_the_server_answers() {
+        let url = serve_sequence(vec![
+            (530, "tunnel"),
+            (502, "bad gateway"),
+            (200, r#"{"ok":true}"#),
+        ]);
+        let value = quickly(&settings_for(&url), "/v1/context?branch=main").unwrap();
+        assert_eq!(value["ok"], json!(true));
+    }
+
+    #[test]
+    fn a_client_error_is_not_retried() {
+        let url = serve_sequence(vec![
+            (401, r#"{"error":{"message":"bad key"}}"#),
+            (200, r#"{"ok":true}"#),
+        ]);
+        let error = quickly(&settings_for(&url), "/v1/context?branch=main").unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "GET /v1/context?branch=main answered 401: bad key"
+        );
+    }
+
+    #[test]
+    fn the_last_error_is_reported_when_every_attempt_fails() {
+        let url = serve_sequence(vec![(503, "a"), (503, "b"), (503, "c"), (503, "d")]);
+        let error = quickly(&settings_for(&url), "/v1/health").unwrap_err();
+        assert_eq!(error.to_string(), "GET /v1/health answered 503: d");
+    }
+
+    #[test]
+    fn only_gateway_statuses_are_retryable() {
+        assert!(retryable_status(530));
+        assert!(retryable_status(502));
+        assert!(!retryable_status(500));
+        assert!(!retryable_status(409));
+        assert!(!retryable_status(401));
     }
 
     #[test]

@@ -19,6 +19,8 @@ Only hashes, spec names, file paths and the map leave the machine. The config fi
 
 ## When the server cannot answer
 
+Before giving up, each request is tried up to four times, 0.5 s, 1 s and 2 s apart, when it cannot connect, times out, returns an unreadable body or gets a 502, 503, 504 or 520 to 530 status. Those statuses come from a proxy or tunnel in front of the server and never reached it. Any other status, such as 401 or 409, is final at once.
+
 A `plan` that cannot reach the server, or gets a non-2xx status, a timeout or a body it cannot read, selects every spec and says why in the verdict line and in the log: `running 87 of 87 specs (the server could not answer: ...)`. A map the server does not have is a full run too, with the server's reason. This is rule 2 of [AGENTS.md](../../AGENTS.md): any doubt widens the selection.
 
 ## In CI
