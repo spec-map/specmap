@@ -21,6 +21,7 @@ pub enum Topic {
     Traces,
     Save,
     Init,
+    Server,
 }
 
 impl Topic {
@@ -36,6 +37,7 @@ impl Topic {
             Self::Traces => "traces",
             Self::Save => "save",
             Self::Init => "init",
+            Self::Server => "server",
         }
     }
 }

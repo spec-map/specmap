@@ -17,6 +17,7 @@ The documentation is divided into goal-oriented how-to guides and information-or
 ## Guides
 
 - [Keeping the map up to date in CI](guides/map_in_ci.md): which job writes the map, what pull request jobs do, and how map lag behaves
+- [Using a specmap server](guides/server.md): recording to and planning with a server, its settings, and what happens when it cannot answer
 - [Running CI locally](guides/ci.md): contributor setup, `bin/ci`, signing off a commit and troubleshooting
 - [Distributing and releasing specmap](guides/distribution.md): the earlier private npm package (out of date: distribution of the Rust binary is undecided)
 

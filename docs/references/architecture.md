@@ -242,7 +242,7 @@ Every step that can fail or hang has a defined result, and none of them narrows 
 | RSpec | No time limit, since it is the project's own suite | RSpec's exit code |
 | Map save | The state folder cannot be written | `run` exits 1 with the error and the old map stays. The next run selects against the old map, which only widens selection |
 
-The time limits are 30 s for the Ruby probes and 120 s for the compiler. They are constants in `specmap-engine/src/ruby.rs` and `native.rs`. specmap makes no network calls, so there is no decision deadline: selection is a local computation.
+The time limits are 30 s for the Ruby probes and 120 s for the compiler. They are constants in `specmap-engine/src/ruby.rs` and `native.rs`. specmap makes no network calls unless `--server` is given, and a server that does not answer gives a full run, so there is no decision deadline: selection is a local computation.
 
 ## parallel_rspec
 

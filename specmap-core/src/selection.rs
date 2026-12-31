@@ -484,10 +484,7 @@ mod tests {
                     "spec/models/shelf_spec.rb",
                     &["app/models/shelf.rb", "spec/models/shelf_spec.rb"],
                 ),
-                (
-                    "spec/models/partner_spec.rb",
-                    &["app/models/partner.rb"],
-                ),
+                ("spec/models/partner_spec.rb", &["app/models/partner.rb"]),
                 (
                     "spec/services/pricing_spec.rb",
                     &["app/services/pricing/plan_lookup.rb"],

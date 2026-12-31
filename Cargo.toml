@@ -28,6 +28,7 @@ sha2 = "0.10"
 tempfile = "3"
 thiserror = "2"
 trycmd = "0.15"
+ureq = "3"
 
 specmap-cli = { path = "specmap-cli" }
 specmap-config = { path = "specmap-config" }

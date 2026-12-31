@@ -88,7 +88,10 @@ fn a_staged_but_uncommitted_change_selects_its_dependents() {
 fn a_change_that_is_staged_and_then_reverted_selects_nothing_extra() {
     let sandbox = session();
     let original = sandbox.read("app/models/shelf_item.rb");
-    sandbox.write("app/models/shelf_item.rb", &format!("{original}\n# change\n"));
+    sandbox.write(
+        "app/models/shelf_item.rb",
+        &format!("{original}\n# change\n"),
+    );
     sandbox.git(&["add", "app/models/shelf_item.rb"]);
     sandbox.write("app/models/shelf_item.rb", &original);
     let selection = sandbox.selection();

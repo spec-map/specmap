@@ -59,7 +59,10 @@ fn keeps_failing_specs_selected_until_they_pass() {
         "spec/requests/api/shelf_items_spec.rb",
         &json!({"kind": "previously-failed"})
     ));
-    assert!(contains_spec(&selected(&fixed), "spec/models/shelf_spec.rb"));
+    assert!(contains_spec(
+        &selected(&fixed),
+        "spec/models/shelf_spec.rb"
+    ));
     assert_eq!(passing.exit_code, 0);
     assert_eq!(selected_sorted(&cleared), sorted(&MANDATORY));
 }

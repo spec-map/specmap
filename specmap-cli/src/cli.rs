@@ -2,6 +2,7 @@ use crate::commands;
 use crate::context::{CommandError, Context, Format, Outcome};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use specmap_engine::log::{Log, LogOptions};
+use specmap_engine::server::{KEY_VARIABLE, ServerSettings};
 use std::ffi::OsString;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -66,6 +67,33 @@ pub struct DebugArg {
 }
 
 #[derive(Args)]
+pub struct ServerArgs {
+    #[arg(
+        long,
+        env = "SPECMAP_SERVER_URL",
+        help = "specmap server to record to or plan with, the API key is read from SPECMAP_API_KEY"
+    )]
+    pub server: Option<String>,
+    #[arg(
+        long,
+        env = "SPECMAP_SERVER_BRANCH",
+        help = "branch whose map the server keeps [default: main]"
+    )]
+    pub server_branch: Option<String>,
+}
+
+impl ServerArgs {
+    pub fn settings(&self) -> Result<Option<ServerSettings>, CommandError> {
+        ServerSettings::resolve(
+            self.server.as_deref(),
+            std::env::var(KEY_VARIABLE).ok().as_deref(),
+            self.server_branch.as_deref(),
+        )
+        .map_err(|error| CommandError::usage(error.to_string()))
+    }
+}
+
+#[derive(Args)]
 pub struct InitArgs {
     #[command(flatten)]
     output: OutputArgs,
@@ -85,6 +113,14 @@ pub struct MapArgs {
     pub root: RootArg,
     #[command(flatten)]
     pub debug: DebugArg,
+}
+
+#[derive(Args)]
+pub struct RecordArgs {
+    #[command(flatten)]
+    pub map: MapArgs,
+    #[command(flatten)]
+    pub server: ServerArgs,
 }
 
 #[derive(Args)]
@@ -116,6 +152,8 @@ pub struct PlanArgs {
     output: OutputArgs,
     #[command(flatten)]
     pub root: RootArg,
+    #[command(flatten)]
+    pub server: ServerArgs,
 }
 
 #[derive(Args)]
@@ -129,7 +167,7 @@ enum Command {
     #[command(about = "Write a commented .specmap/specmap.yml under the project root")]
     Init(InitArgs),
     #[command(about = "Run every spec with tracing and build a new map")]
-    Map(MapArgs),
+    Map(RecordArgs),
     #[command(
         about = "Print the specs affected by the changes since the recorded map (runs nothing)"
     )]
@@ -187,9 +225,9 @@ pub fn main() -> ExitCode {
             Box::new(move |context| commands::init::run(&args, context)),
         ),
         Command::Map(args) => (
-            args.output.format(),
-            args.output.dry_run,
-            args.debug.debug,
+            args.map.output.format(),
+            args.map.output.dry_run,
+            args.map.debug.debug,
             Box::new(move |context| commands::map::run(&args, context)),
         ),
         Command::Plan(args) => (

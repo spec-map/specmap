@@ -3,7 +3,7 @@ mod support_e2;
 use serde_json::{Value, json};
 use specmap_test_utilities::{Sandbox, SandboxOptions};
 use support_e2::{
-    FORMAT_MODES, FormatMode, SHELF_ITEM_DEPENDENTS, MANDATORY, ROOT_MODES, RootMode, STATE,
+    FORMAT_MODES, FormatMode, MANDATORY, ROOT_MODES, RootMode, SHELF_ITEM_DEPENDENTS, STATE,
     StateSnapshot, command_with, failures_of, json_document, lines, no_failures, selected_specs,
     sorted, strings,
 };

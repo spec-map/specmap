@@ -5,7 +5,7 @@ use specmap_test_utilities::{Sandbox, copy_example, tracer_load_paths};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use support_e4::{SHELF_ITEM, META, append_change, sandbox};
+use support_e4::{META, SHELF_ITEM, append_change, sandbox};
 use tempfile::TempDir;
 
 const GEM_LINE_PREFIX: &str = "  gem \"specmap\", git:";
