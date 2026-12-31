@@ -1,7 +1,7 @@
 GIT
   remote: https://github.com/spec-map/specmap-ruby
-  revision: c91efa056f77861d8002619e81032125af3bf54c
-  ref: c91efa056f77861d8002619e81032125af3bf54c
+  revision: 4f123031dc4d377665d31db83e90e4a690bcaa77
+  ref: 4f123031dc4d377665d31db83e90e4a690bcaa77
   specs:
     specmap (0.1.0)
 
