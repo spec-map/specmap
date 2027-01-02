@@ -8,7 +8,7 @@ use std::path::Path;
 use std::thread;
 use support_e1::{git_init, no_env, temp_dir};
 
-const CONTEXT: &str = r#"{"apiVersion":1,"map":null,"reason":null,"trackedFiles":["app/a.rb"],"specs":["spec/a_spec.rb","spec/b_spec.rb"],"inventory":{},"registries":{}}"#;
+const MANIFEST: &str = r#"{"apiVersion":1,"map":null,"reason":null,"trackedFiles":["app/a.rb"],"specs":["spec/a_spec.rb","spec/b_spec.rb"],"inventory":{},"registries":{}}"#;
 const PLAN: &str = r#"{"apiVersion":1,"run":{"id":"x","attempt":1,"commit":null},"mapId":"m","full":false,"fullReason":null,"selected":{"spec/b_spec.rb":[{"kind":"spec-changed"}]},"skipped":["spec/a_spec.rb"],"changedFiles":["spec/b_spec.rb"],"order":["spec/b_spec.rb"],"verdict":"running 1 of 2 specs"}"#;
 
 fn project() -> tempfile::TempDir {
@@ -121,7 +121,7 @@ fn an_unreachable_server_gives_a_full_run_and_says_why() {
     assert!(
         result
             .stderr
-            .contains("running 2 of 2 specs (the server could not answer: GET /v1/context")
+            .contains("running 2 of 2 specs (the server could not answer: GET /v1/manifest")
     );
 }
 
@@ -134,14 +134,14 @@ fn the_server_url_can_come_from_the_environment() {
     assert!(
         result
             .stderr
-            .contains("running 2 of 2 specs (the server could not answer: GET /v1/context")
+            .contains("running 2 of 2 specs (the server could not answer: GET /v1/manifest")
     );
 }
 
 #[test]
 fn the_plan_lists_what_the_server_selected() {
     let dir = project();
-    let (url, requests) = serve(vec![CONTEXT, PLAN]);
+    let (url, requests) = serve(vec![MANIFEST, PLAN]);
     let result = plan(dir.path(), &["--server", &url], &env_with_key());
     assert_eq!(result.exit_code, 0);
     assert_eq!(
@@ -149,14 +149,14 @@ fn the_plan_lists_what_the_server_selected() {
         vec!["spec/b_spec.rb"]
     );
     let seen = requests.join().unwrap();
-    assert!(seen[0].starts_with("GET /v1/context?branch=main "));
+    assert!(seen[0].starts_with("GET /v1/manifest?branch=main "));
     assert!(seen[1].starts_with("POST /v1/plan "));
 }
 
 #[test]
 fn every_request_carries_the_api_version_and_the_bearer_key() {
     let dir = project();
-    let (url, requests) = serve(vec![CONTEXT, PLAN]);
+    let (url, requests) = serve(vec![MANIFEST, PLAN]);
     plan(dir.path(), &["--server", &url], &env_with_key());
     let seen = requests.join().unwrap().join("\n").to_ascii_lowercase();
     assert!(seen.contains("specmap-api-version: 1"));
@@ -166,7 +166,7 @@ fn every_request_carries_the_api_version_and_the_bearer_key() {
 #[test]
 fn the_plan_request_names_the_branch_the_specs_and_the_inventory() {
     let dir = project();
-    let (url, requests) = serve(vec![CONTEXT, PLAN]);
+    let (url, requests) = serve(vec![MANIFEST, PLAN]);
     plan(
         dir.path(),
         &["--server", &url, "--server-branch", "release"],

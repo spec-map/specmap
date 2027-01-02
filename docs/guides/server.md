@@ -13,7 +13,7 @@
 ## What each command does
 
 - **`specmap map --server URL`** runs every spec traced, as it does without a server, and then uploads the recording to `POST /v1/recordings` as a full run. The local map is saved as well. If the upload fails, the command fails with the reason and the server's map is unchanged.
-- **`specmap plan --server URL`** asks `GET /v1/context` which files the map tracks, hashes those files and the project's other files, and sends the hashes to `POST /v1/plan`. The answer is printed the same way as a local plan. The local `.specmap/map/` is not read.
+- **`specmap plan --server URL`** asks `GET /v1/manifest` which files the map tracks, hashes those files and the project's other files, and sends the hashes to `POST /v1/plan`. The answer is printed the same way as a local plan. The local `.specmap/map/` is not read.
 
 Only hashes, spec names, file paths and the map leave the machine. The config file is sent without its `env` section.
 

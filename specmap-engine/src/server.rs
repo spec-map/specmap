@@ -64,7 +64,7 @@ impl ServerSettings {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct ContextResponse {
+struct ManifestResponse {
     #[serde(default)]
     tracked_files: Vec<String>,
     #[serde(default)]
@@ -218,27 +218,27 @@ fn query_value(value: &str) -> String {
         .collect()
 }
 
-fn fetch_context(settings: &ServerSettings) -> Result<ContextResponse> {
-    let path = format!("/v1/context?branch={}", query_value(&settings.branch));
+fn fetch_manifest(settings: &ServerSettings) -> Result<ManifestResponse> {
+    let path = format!("/v1/manifest?branch={}", query_value(&settings.branch));
     let value = request(settings, "GET", &path, None)?;
-    serde_json::from_value(value).context("GET /v1/context returned an unexpected shape")
+    serde_json::from_value(value).context("GET /v1/manifest returned an unexpected shape")
 }
 
-fn stub_map(context: &ContextResponse) -> TestMap {
+fn stub_map(manifest: &ManifestResponse) -> TestMap {
     TestMap {
         version: MAP_VERSION,
         created_at: String::new(),
         ruby_version: None,
-        inventory: context.inventory.clone(),
-        root: context.tracked_files.clone(),
-        specs: context
+        inventory: manifest.inventory.clone(),
+        root: manifest.tracked_files.clone(),
+        specs: manifest
             .specs
             .iter()
             .map(|spec| (spec.clone(), vec![]))
             .collect(),
         indirect_dependencies: BTreeMap::new(),
         failed: vec![],
-        registries: context.registries.clone(),
+        registries: manifest.registries.clone(),
         history: vec![],
     }
 }
@@ -250,11 +250,11 @@ struct PlanInputs<'a> {
     all_specs: &'a [String],
 }
 
-fn plan_request(inputs: &PlanInputs, context: &ContextResponse) -> Result<Value> {
+fn plan_request(inputs: &PlanInputs, manifest: &ManifestResponse) -> Result<Value> {
     let (inventory, _) =
-        build_inventory_with_stats(inputs.root, inputs.config, &context.tracked_files)?;
+        build_inventory_with_stats(inputs.root, inputs.config, &manifest.tracked_files)?;
     let ruby_version = probe_ruby_version(inputs.root, &inputs.config.env, RUBY_PROBE_LIMIT).ok();
-    let map = stub_map(context);
+    let map = stub_map(manifest);
     let registries: Vec<Value> = registry_hits(inputs.root, inputs.config, Some(&map), &inventory)
         .into_iter()
         .map(|hit| json!({"file": hit.file, "constants": hit.constants, "mentioning": hit.mentioning}))
@@ -278,17 +278,17 @@ fn plan_request(inputs: &PlanInputs, context: &ContextResponse) -> Result<Value>
 }
 
 fn selection_from_server(inputs: &PlanInputs, log: &dyn Logger) -> Result<Selection> {
-    let context = fetch_context(inputs.settings)?;
+    let manifest = fetch_manifest(inputs.settings)?;
     log.info(
         Some(Topic::Server),
         &format!(
-            "Server context for {}: {} tracked files, {} specs",
+            "Server manifest for {}: {} tracked files, {} specs",
             inputs.settings.branch,
-            context.tracked_files.len(),
-            context.specs.len()
+            manifest.tracked_files.len(),
+            manifest.specs.len()
         ),
     );
-    let body = plan_request(inputs, &context)?;
+    let body = plan_request(inputs, &manifest)?;
     let answer = request(inputs.settings, "POST", "/v1/plan", Some(&body))?;
     serde_json::from_value(answer).context("POST /v1/plan returned an unexpected shape")
 }
@@ -436,7 +436,7 @@ mod tests {
             (502, "bad gateway"),
             (200, r#"{"ok":true}"#),
         ]);
-        let value = quickly(&settings_for(&url), "/v1/context?branch=main").unwrap();
+        let value = quickly(&settings_for(&url), "/v1/manifest?branch=main").unwrap();
         assert_eq!(value["ok"], json!(true));
     }
 
@@ -446,10 +446,10 @@ mod tests {
             (401, r#"{"error":{"message":"bad key"}}"#),
             (200, r#"{"ok":true}"#),
         ]);
-        let error = quickly(&settings_for(&url), "/v1/context?branch=main").unwrap_err();
+        let error = quickly(&settings_for(&url), "/v1/manifest?branch=main").unwrap_err();
         assert_eq!(
             error.to_string(),
-            "GET /v1/context?branch=main answered 401: bad key"
+            "GET /v1/manifest?branch=main answered 401: bad key"
         );
     }
 
@@ -541,21 +541,21 @@ mod tests {
             r#"{"apiVersion":1,"error":{"code":"unauthorized","message":"bad key"}}"#,
         );
         let error =
-            request(&settings_for(&url), "GET", "/v1/context?branch=main", None).unwrap_err();
+            request(&settings_for(&url), "GET", "/v1/manifest?branch=main", None).unwrap_err();
         assert_eq!(
             error.to_string(),
-            "GET /v1/context?branch=main answered 401: bad key"
+            "GET /v1/manifest?branch=main answered 401: bad key"
         );
     }
 
     #[test]
-    fn a_context_is_read_from_the_server() {
+    fn a_manifest_is_read_from_the_server() {
         let url = serve_once(
             200,
             r#"{"apiVersion":1,"map":null,"reason":"no map","trackedFiles":[],"specs":[],"inventory":{},"registries":{}}"#,
         );
-        let context = fetch_context(&settings_for(&url)).unwrap();
-        assert_eq!(context.tracked_files, Vec::<String>::new());
+        let manifest = fetch_manifest(&settings_for(&url)).unwrap();
+        assert_eq!(manifest.tracked_files, Vec::<String>::new());
     }
 
     #[test]
